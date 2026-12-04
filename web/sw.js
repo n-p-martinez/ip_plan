@@ -1,5 +1,5 @@
 // 4K Pursuit service worker: works offline, always tries the network first for the page and the plan.
-const CACHE='ip4k-2026-12-04T11:18';
+const CACHE='ip4k-2026-12-04T11:20';
 const SHELL=['./','index.html','plan.json','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
