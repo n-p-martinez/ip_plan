@@ -48,7 +48,7 @@ header .in{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-ins
 .lines{height:6px;display:grid;grid-template-rows:2px 2px 2px}
 .lines i:nth-child(1){background:var(--ink)} .lines i:nth-child(2){background:var(--red)} .lines i:nth-child(3){background:var(--blue)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 10px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 nav.tabs a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav.tabs a[aria-current="page"]{color:var(--ink)}
@@ -136,6 +136,21 @@ tr.hl td{background:var(--soft)}
 .chip.chg{border-color:var(--blue);color:var(--blue)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.ctr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ctr:first-of-type{border-top:0}
+.ctr .lab{min-width:0}.ctr .lab b{display:block;font-weight:600}.ctr .lab small{color:var(--muted)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{appearance:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+.stepper output{min-width:46px;text-align:center;font-family:var(--f-num);font-size:17px}
+.stepper output.hit{color:var(--ok)}.stepper output.over{color:var(--warn)}
+.ticks{display:flex;flex-wrap:wrap;gap:8px}
+.tick{appearance:none;font:inherit;font-size:14px;font-weight:600;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tick[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.fuel{font-size:14px;padding:10px 12px;border-radius:8px;background:var(--soft)}
+.fuel.hard{border-left:3px solid var(--red)}.fuel.z2{border-left:3px solid var(--blue)}.fuel.light{border-left:3px solid var(--ok)}
+.idea{padding:10px 0;border-top:1px solid var(--line)}.idea:first-child{border-top:0}
+.idea b{font-weight:600}.idea small{color:var(--muted)}
+.wkgrid td,.wkgrid th{text-align:center}.wkgrid td:first-child,.wkgrid th:first-child{text-align:left}
 .banner{font-size:13px;padding:8px 12px;border-radius:8px;background:var(--soft);color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.card,.tile{transition:border-color .15s}}
 @media (min-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -150,6 +165,7 @@ tr.hl td{background:var(--soft)}
   <a href="#day" data-tab="day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Day</a>
   <a href="#week" data-tab="week"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</a>
   <a href="#season" data-tab="season"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V9M10 16V6M14 16v-5M18 16V4"/></svg>Season</a>
+  <a href="#food" data-tab="food"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Food</a>
   <a href="#numbers" data-tab="numbers"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Numbers</a>
 </div></nav>
 
@@ -203,21 +219,21 @@ function wtTarget(s){
 }
 
 // ---- state + store
-const st={date:today,weekMon:monOf(today),log:{},weight:{},over:{},stored:true,editing:false,dirty:false};
+const st={date:today,weekMon:monOf(today),log:{},weight:{},over:{},food:{},stored:true,editing:false,dirty:false};
 function loadStore(){
   let d=null;
   try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){st.stored=false}
   if(!d){d={log:P.seed?P.seed.log:{},weight:P.seed?P.seed.weight:{},over:{}};st.log=d.log;st.weight=d.weight;st.over=d.over;persist();return}
-  st.log=d.log||{};st.weight=d.weight||{};st.over=d.over||{};
+  st.log=d.log||{};st.weight=d.weight||{};st.over=d.over||{};st.food=d.food||{};
 }
 function persist(){
-  try{localStorage.setItem(LS,JSON.stringify({log:st.log,weight:st.weight,over:st.over,savedAt:Date.now()}));st.stored=true;return true}
+  try{localStorage.setItem(LS,JSON.stringify({log:st.log,weight:st.weight,over:st.over,food:st.food,savedAt:Date.now()}));st.stored=true;return true}
   catch(e){st.stored=false;return false}
 }
 
 function route(){
   let h=(location.hash||'').replace('#','');
-  if(!['day','week','season','numbers'].includes(h)) h='day';
+  if(!['day','week','season','food','numbers'].includes(h)) h='day';
   document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===h?'page':'false'));
   render(h);
 }
@@ -233,6 +249,7 @@ function render(view){
   if(view==='week') el.innerHTML=vWeek();
   if(view==='season') el.innerHTML=vSeason();
   if(view==='numbers') el.innerHTML=vNumbers();
+  if(view==='food') el.innerHTML=vFood();
   wire(view);
   window.scrollTo(0,0);
 }
@@ -296,6 +313,7 @@ function vDay(){
     '<div><label for="note">Notes: how it felt, what you changed, gym loads</label><textarea id="note"'+dis+'>'+esc(lg.note||'')+'</textarea></div>'+
     '<div class="row" style="justify-content:space-between"><span class="status" id="saveStatus">'+(lg.updated?'Saved '+new Date(lg.updated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</span><button class="btn" id="save">Save</button></div>'+
     '<div class="note">Weight target today: <span class="num">'+wtTarget(s).toFixed(1)+' lb</span>'+avgLine(s)+'</div></section>';
+  h+=foodCard(s,x);
   // next days
   h+='<section><h2>Coming up</h2><div class="card mini">';
   for(let i=1;i<=3;i++){const d=add(s,i),y=session(d); if(!y) continue; h+=miniRow(d,y)}
@@ -381,7 +399,7 @@ function vNumbers(){
   h+='<h2>Tests</h2><div class="tw"><table><thead><tr><th>When</th><th class="n">5 s</th><th class="n">4 min</th><th class="n">20 min</th><th class="n">FTP</th></tr></thead><tbody>'+
     P.tests.map(t=>'<tr><td>'+esc(t.when)+'<br><small class="muted">'+esc(t.block)+'</small></td><td class="n">'+(t.p5||'–')+'</td><td class="n">'+(t.p4||'–')+'</td><td class="n">'+(t.p20||'–')+'</td><td class="n">'+(t.ftp||'–')+'</td></tr>').join('')+'</tbody></table></div>';
   let last=0;try{last=+localStorage.getItem(LSX)||0}catch(e){}
-  h+='<h2>Your data</h2><div class="card stack"><div style="font-size:14px">Everything you log stays on this phone: <b class="num">'+Object.keys(st.log).length+'</b> days logged, <b class="num">'+Object.keys(st.weight).length+'</b> weights, <b class="num">'+Object.keys(st.over).length+'</b> changed sessions. Last export: '+(last?new Date(last).toLocaleDateString([], {month:'short',day:'numeric'}):'never')+'.</div>'+
+  h+='<h2>Your data</h2><div class="card stack"><div style="font-size:14px">Everything you log stays on this phone: <b class="num">'+Object.keys(st.log).length+'</b> days logged, <b class="num">'+Object.keys(st.weight).length+'</b> weights, <b class="num">'+Object.keys(st.over).length+'</b> changed sessions, <b class="num">'+Object.keys(st.food).length+'</b> food days. Last export: '+(last?new Date(last).toLocaleDateString([], {month:'short',day:'numeric'}):'never')+'.</div>'+
     '<div class="btnrow"><button class="btn" id="exp">Export log</button><button class="btn ghost" id="cpy">Copy log</button><button class="btn ghost" id="imp">Import</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>'+
     '<div class="status" id="dataStatus"></div><textarea id="cpyBox" hidden readonly style="min-height:120px;font-family:var(--f-num);font-size:12px"></textarea>'+
     '<div class="note">Send the exported file with your ride files for plan reviews. Import merges a backup into this phone (newest entry wins). Plan version '+esc(P.version)+'.</div></div>';
@@ -403,6 +421,7 @@ function wire(view){
     document.getElementById('imp').onclick=()=>document.getElementById('impFile').click();
     document.getElementById('impFile').onchange=e=>importLog(e.target.files[0],ds_);
   }
+  if(view==='day'||view==='food') wireFood();
   if(view==='season'){const n=document.querySelector('.wk.now'); if(n) setTimeout(()=>n.scrollIntoView({block:'center'}),0)}
   if(view==='day'){
     let pick=(st.log[st.date]||{}).status||null;
@@ -421,6 +440,118 @@ function wire(view){
 }
 function keepDate(){st.editing=false}
 
+// ---- food: guard rails, not meal plans
+const FT={p:5,v:5,d:2};
+function dayKind(x){
+  if(!x||x.type==='Rest') return 'light';
+  const t=(x.name||'')+' '+(x.tag||'');
+  if(/sweet spot|vo2|threshold|test|track|pursuit|race sim|^race\b|ss-|thr-/i.test(t)) return 'hard';
+  if(x.type==='Strength') return 'light';
+  return 'z2';
+}
+const FUEL={
+  hard:['Hard day: fuel it','Carb-rich meal 2-3 h before (oats, rice, potatoes, fruit). Honey or dates if you ride within the hour. After: protein plus carbs within an hour.'],
+  z2:['Z2 day: normal eating','Regular meals with protein at each. A banana or a few dates before rides over 75 min.'],
+  light:['Lighter day','Protein and vegetables at every meal, smaller carb portions. Still eat: a big deficit slows recovery and keeps you getting sick.']
+};
+function fd(s){return st.food[s]||{}}
+function ctrRow(id,label,sub,val,target,cap){
+  const cls=cap?(val>target?'over':''):(val>=target?'hit':'');
+  return '<div class="ctr"><div class="lab"><b>'+label+'</b><small>'+sub+'</small></div><div class="stepper"><button data-f="'+id+'" data-d="-1" aria-label="One less '+label+'">−</button><output id="f_'+id+'" class="'+cls+'">'+val+(cap?' / ≤'+target:' / '+target)+'</output><button data-f="'+id+'" data-d="1" aria-label="One more '+label+'">+</button></div></div>';
+}
+function foodCard(s,x){
+  const f=fd(s), k=dayKind(x);
+  let h='<section class="card stack" aria-label="Food" id="foodCard"><div class="eyebrow">Food</div>';
+  h+='<div class="fuel '+k+'"><b>'+FUEL[k][0]+'.</b> '+FUEL[k][1]+'</div><div>';
+  h+=ctrRow('p','Protein palms','Fish, poultry, sheep yogurt or kefir, eggs, beans or tofu',f.p||0,FT.p,false);
+  h+=ctrRow('v','Veg and fruit fists','Raw, cooked, whatever you like',f.v||0,FT.v,false);
+  h+=ctrRow('d','Sheep\'s milk servings','Cutting down: a cup of yogurt or kefir, or a slice of cheese',f.d||0,FT.d,true);
+  h+='</div><div class="ticks" role="group" aria-label="Guard rails">'+
+    '<button class="tick" data-t="ns" aria-pressed="'+(!!f.ns)+'">No processed sugar</button>'+
+    '<button class="tick" data-t="so" aria-pressed="'+(!!f.so)+'">Dairy: sheep only</button>'+
+    (k==='hard'?'<button class="tick" data-t="cf" aria-pressed="'+(!!f.cf)+'">Carbs before + after</button>':'')+'</div>';
+  h+='<div><label for="fnote">What you ate (optional)</label><textarea id="fnote" placeholder="e.g. salmon bowl, dates before the ride">'+esc(f.note||'')+'</textarea></div>';
+  h+='<span class="status" id="foodStatus">'+(f.updated?'Saved':'')+'</span></section>';
+  return h;
+}
+function foodSave(s,patch){
+  st.food[s]=Object.assign({},st.food[s]||{},patch,{updated:Date.now()});
+  const ok=persist(); const m=document.getElementById('foodStatus'); if(m) m.textContent=ok?'Saved':'Couldn\'t save: storage is blocked.';
+}
+function wireFood(){
+  const s=st.date;
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.f, f=fd(s); const v=Math.max(0,Math.min(20,(f[id]||0)+Number(b.dataset.d)));
+    foodSave(s,{[id]:v});
+    const o=document.getElementById('f_'+id), cap=id==='d', t=FT[id];
+    o.textContent=v+(cap?' / ≤'+t:' / '+t); o.className=cap?(v>t?'over':''):(v>=t?'hit':'');
+  });
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.t, nv=!fd(s)[id]; foodSave(s,{[id]:nv}); b.setAttribute('aria-pressed',String(nv));
+  });
+  const n=document.getElementById('fnote');
+  if(n){let tm;n.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>foodSave(s,{note:n.value.trim()}),600)});n.addEventListener('blur',()=>{clearTimeout(tm);foodSave(s,{note:n.value.trim()})})}
+}
+function avg7(s){const v=[];for(let i=0;i<7;i++){const w=st.weight[add(s,-i)];if(w&&+w.lb)v.push(+w.lb)}return v.length>=2?v.reduce((a,b)=>a+b,0)/v.length:null}
+function weightAdvice(){
+  const a=avg7(today), b=avg7(add(today,-7));
+  if(a===null||b===null) return {t:'Not enough weigh-ins yet',d:'Weigh in at least twice a week (Monday morning plus one more), on the Day tab. After two weeks this turns into a weekly eat-more / eat-less check.',k:''};
+  const r=b-a; const rs=(r>=0?'losing ':'gaining ')+Math.abs(r).toFixed(1)+' lb/week';
+  if(r>2) return {t:'Eat clearly more ('+rs+')',d:'Too fast for this much training. Add a palm of carbs at two meals every day and don\'t skip the recovery meal.',k:'hard'};
+  if(r>1.25) return {t:'Eat a bit more ('+rs+')',d:'Add a cupped hand of carbs on Z2 and hard days.',k:'hard'};
+  if(r>=0.5) return {t:'On track ('+rs+')',d:'Keep doing what you\'re doing. Target is about 0.5-1.25 lb a week.',k:'light'};
+  return {t:'Trim a little ('+rs+')',d:'Take one cupped hand of carbs off lighter days only. Leave hard days alone.',k:'z2'};
+}
+const IDEAS=[
+ ['Before hard sessions',[
+  ['Overnight oats','Oats soaked in sheep kefir or water, banana, honey, walnuts.','1 palm with kefir'],
+  ['Rice bowl','Rice, grilled chicken, cucumber, avocado, lemon.','2 palms'],
+  ['Potatoes and eggs','Roast potatoes, two eggs, spinach.','1-2 palms'],
+  ['Late-morning session, light start','Toast or rice cakes with honey and banana, 60-90 min before.','0 palms; add protein at lunch'],
+ ]],
+ ['Recovery (within an hour of hard rides)',[
+  ['Recovery smoothie','Sheep kefir or yogurt, banana, dates, berries, a spoon of nut butter.','1-2 palms, 1 sheep serving'],
+  ['Salmon poke bowl','Rice, raw or seared salmon, edamame, cucumber, mango, seaweed.','2 palms'],
+  ['Chicken wrap','Whole-grain wrap, chicken, hummus, raw veg.','2 palms'],
+ ]],
+ ['Z2 and everyday meals',[
+  ['Big raw salad + protein','Greens, raw veg, chickpeas, sunflower seeds, olive oil, with tuna or chicken on top.','2 palms'],
+  ['Greek salad','Tomato, cucumber, red onion, olives, sheep feta, white beans.','1-2 palms, 1 sheep serving'],
+  ['Fish tacos','Corn tortillas, white fish, cabbage slaw, lime, avocado.','2 palms'],
+  ['Lentil and grain bowl','Lentils, quinoa, roasted veg, tahini.','1-2 palms'],
+  ['Sardines on toast','Sourdough, sardines, tomato, rocket.','1-2 palms'],
+ ]],
+ ['Lighter days',[
+  ['Zucchini noodles with shrimp','Zoodles, shrimp, cherry tomatoes, garlic, olive oil.','2 palms'],
+  ['Lettuce-wrap chicken','Butter lettuce, chicken, carrot, herbs, peanut sauce (no sugar).','2 palms'],
+  ['Baked fish + raw slaw','Cod or trout, cabbage and apple slaw.','2 palms'],
+ ]],
+ ['Ride fuel and snacks',[
+  ['On the bike (rides over 75 min)','Dates, banana, rice cakes with honey, water with a pinch of salt and honey.','-'],
+  ['Snacks','Apple with almond butter, sheep yogurt with berries, carrots and hummus, a handful of nuts, hard-boiled eggs.','0-1 palm'],
+ ]],
+];
+function vFood(){
+  const m=monOf(today); let h='<div class="stack">'+banner();
+  h+='<div><div class="eyebrow">Food guard rails</div><h1>Eat for the training</h1><p class="muted" style="margin:6px 0 0">Protein at every meal, plants for most of the plate, sheep\'s milk only and less of it, no processed sugar (honey is fine). Your weight trend says whether you\'re eating enough.</p></div>';
+  const wa=weightAdvice();
+  h+='<div class="card"><div class="eyebrow">Weekly check</div><div class="fuel '+wa.k+'" style="margin-top:8px"><b>'+wa.t+'.</b> '+wa.d+'</div></div>';
+  h+='<h2>This week</h2><div class="tw"><table class="wkgrid"><thead><tr><th>Day</th><th>Protein</th><th>Veg</th><th>Sheep</th><th>Rails</th></tr></thead><tbody>';
+  let tp=0,tv=0,td=0,nd=0;
+  for(let i=0;i<7;i++){const d=add(m,i),f=st.food[d],k=dayKind(session(d)),fut=d>today;
+    if(f&&(f.p||f.v||f.d||f.ns||f.so)){tp+=f.p||0;tv+=f.v||0;td+=f.d||0;nd++}
+    const rails=f?[f.ns?'✓ sugar':'',f.so?'✓ sheep':'',k==='hard'?(f.cf?'✓ fuel':'· fuel'):''].filter(Boolean).join(' '):'';
+    h+='<tr'+(d===today?' class="hl"':'')+'><td><a href="#day" data-go="'+d+'" style="color:inherit">'+DOW[pd(d).getDay()]+' '+pd(d).getDate()+'</a>'+(k==='hard'?' <span class="chip race" style="font-size:10px;padding:1px 6px">hard</span>':'')+'</td>'+
+      (f&&!fut?'<td class="num">'+(f.p||0)+'</td><td class="num">'+(f.v||0)+'</td><td class="num">'+(f.d||0)+'</td><td style="font-size:12px">'+rails+'</td>':'<td colspan="4" class="muted" style="font-size:12px">'+(fut?'':'not logged')+'</td>')+'</tr>'}
+  h+='</tbody></table></div>';
+  h+='<p class="note">'+(nd?('Average per logged day: '+(tp/nd).toFixed(1)+' protein palms (aim 5), '+(tv/nd).toFixed(1)+' veg fists (aim 5), '+(td/nd).toFixed(1)+' sheep servings (aim 2 or fewer).'):'Log food on the Day tab: tap + for each palm of protein, fist of veg and sheep serving.')+'</p>';
+  h+='<h2>Portions</h2><div class="card" style="font-size:14px">A <b>palm</b> of protein is about 25-35 g protein (a chicken breast is about 2). A <b>fist</b> is a cup of veg or a piece of fruit. A <b>cupped hand</b> of carbs is about half a cup of rice, oats or potatoes: 2 per meal on hard days, 1 on Z2 days, 0-1 on lighter days.</div>';
+  h+='<h2>Meal ideas</h2>';
+  IDEAS.forEach(([g,list])=>{h+='<section class="card" style="margin-bottom:10px"><div class="eyebrow">'+g+'</div>'+list.map(([n,d,pp])=>'<div class="idea"><b>'+n+'</b><div style="font-size:14px">'+d+'</div><small>'+pp+'</small></div>').join('')+'</section>'});
+  h+='<p class="note">A guide, not medical advice. If you feel flat for more than a few days or keep getting sick, eat more first.</p></div>';
+  return h;
+}
+
 function save(pick){
   const s=st.date, msg=document.getElementById('saveStatus');
   const rpe=document.getElementById('rpe').value, note=document.getElementById('note').value.trim(), wraw=document.getElementById('wt').value.trim(), mraw=document.getElementById('amin').value.trim();
@@ -433,7 +564,7 @@ function save(pick){
   if(lb!==null) st.weight[s]={lb:lb,updated:Date.now()}; else delete st.weight[s];
   if(persist()){st.dirty=false;msg.textContent='Saved'} else msg.textContent='Couldn\'t save: this browser is blocking storage.';
 }
-function exportData(){return JSON.stringify({app:'4K Pursuit',exportedAt:new Date().toISOString(),planVersion:P.version,log:st.log,weight:st.weight,changes:st.over},null,1)}
+function exportData(){return JSON.stringify({app:'4K Pursuit',exportedAt:new Date().toISOString(),planVersion:P.version,log:st.log,weight:st.weight,changes:st.over,food:st.food},null,1)}
 function markExported(){try{localStorage.setItem(LSX,String(Date.now()))}catch(e){}}
 async function exportLog(out){
   const json=exportData(), name='ip4k-log-'+today+'.json';
@@ -463,10 +594,10 @@ function importLog(file,out){
   const r=new FileReader();
   r.onload=()=>{
     let d;try{d=JSON.parse(r.result)}catch(e){out.textContent='That file isn\'t a 4K Pursuit export.';return}
-    if(!d||typeof d!=='object'||!(d.log||d.weight)){out.textContent='That file isn\'t a 4K Pursuit export.';return}
+    if(!d||typeof d!=='object'||!(d.log||d.weight||d.food)){out.textContent='That file isn\'t a 4K Pursuit export.';return}
     let n=0;
     const merge=(src,dst)=>{Object.keys(src||{}).forEach(k=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return;const a=src[k],b=dst[k];if(a&&typeof a==='object'&&(!b||(a.updated||0)>(b.updated||0))){dst[k]=a;n++}})};
-    merge(d.log,st.log);merge(d.weight,st.weight);merge(d.changes,st.over);
+    merge(d.log,st.log);merge(d.weight,st.weight);merge(d.changes,st.over);merge(d.food,st.food);
     persist();out.textContent='Imported '+n+' entries.';render('numbers');
   };
   r.onerror=()=>{out.textContent='Couldn\'t read that file.'};
