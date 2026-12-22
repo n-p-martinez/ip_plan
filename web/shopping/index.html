@@ -262,16 +262,52 @@ ADDED.push(
     ["Butter, 1 more stick",""],
     ["Parmesan, 1 more small wedge","About ½ cup grated"]]]
 );
-const LIST_VERSION=3;
+/* Christmas 2026: Schweinshaxe, Kartoffelknödel, Apfelrotkohl for 6. Replaces the Thanksgiving list. */
+const XMAS=[
+  ["Butcher — order ahead",[
+    ["3 large fresh, skin-on hind pork knuckles (8–9 lb total)","Schweinshaxe. Must be FRESH (raw), not smoked or cured ham hocks. Order now for Christmas week"]]],
+  ["Produce",[
+    ["Red cabbage, 1 large head (2–2½ lb)","Rotkohl"],
+    ["Granny Smith apples, 2","Rotkohl"],
+    ["Yellow onions, 4 large","1 Rotkohl + 3 Haxe roasting base"],
+    ["Carrots, 3","Haxe roasting base"],
+    ["Celery, 1 bunch","Need 3 stalks for the Haxe"],
+    ["Garlic, 1 large head","Need 10–12 cloves for the Haxe"],
+    ["Russet potatoes, 3 lb","Knödel"]]],
+  ["Beer, wine & juice",[
+    ["Hofbräu Dunkel, 1 liter","Haxe. Two 500 ml bottles, or about three 12-oz. Any Munich-style dark lager works"],
+    ["Dry red wine","½ cup for the Rotkohl"],
+    ["Apple juice","½ cup for the Rotkohl"]]],
+  ["Dairy & eggs",[
+    ["Unsalted butter","3 tbsp for the Rotkohl"],
+    ["Eggs, 2","Knödel uses just the yolks"]]],
+  ["Pantry & spices — check what you have",[
+    ["Beef or pork stock, 4 cups (32-oz carton)","Haxe gravy"],
+    ["Potato starch, 1 cup","Knödel. Not cornstarch"],
+    ["Coarse kosher salt","3 tbsp for the Haxe + 1½ tsp Knödel + to taste. Use about half the volume if your salt is fine-grained"],
+    ["Black peppercorns","1 tbsp freshly ground for the Haxe + to taste"],
+    ["Caraway seeds","1 tbsp"],
+    ["Dried marjoram","2 tsp"],
+    ["Bay leaves","5 total (3 Haxe + 2 Rotkohl)"],
+    ["Whole cloves","4 for the Rotkohl"],
+    ["Ground nutmeg","¼ tsp for the Knödel"],
+    ["Brown sugar","2 tbsp for the Rotkohl"],
+    ["Apple cider vinegar","3 tbsp for the Rotkohl"]]],
+  ["Still missing",[
+    ["Rest of the Schweinshaxe list","The screenshot cut off after the stock. Send the rest to Claude"]]],
+];
+const OLD_TITLES=new Set([...START,...ADDED].map(g=>g[0]).concat(["Calabaza en tacha (Hubbard)"]));
+const LIST_VERSION=4;
 
 let uid=Date.now();
 const nid=()=>(uid++).toString(36);
 const mkGroup=(title,items,url)=>({id:nid(),title,url:url||"",items:items.map(([name,note])=>({id:nid(),name,note:note||"",done:false}))});
 let state;
 try{state=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){state=null}
-if(!state||!Array.isArray(state.groups)) state={hide:false,v:LIST_VERSION,groups:[...START,...ADDED].map(([t,i,u])=>mkGroup(t,i,u))};
+if(!state||!Array.isArray(state.groups)) state={hide:false,v:LIST_VERSION,groups:XMAS.map(([t,i,u])=>mkGroup(t,i,u))};
 if((state.v||1)<LIST_VERSION){
-  for(const [t,i,u] of ADDED) if(!state.groups.some(g=>g.title===t)) state.groups.push(mkGroup(t,i,u));
+  /* Swap out the Thanksgiving groups; keep anything the user added or imported themselves. */
+  state.groups=[...XMAS.map(([t,i,u])=>mkGroup(t,i,u)),...state.groups.filter(g=>!OLD_TITLES.has(g.title))];
   state.v=LIST_VERSION;
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
