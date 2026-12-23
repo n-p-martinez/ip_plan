@@ -18,6 +18,13 @@ buildscript {
 apply from: "variables.gradle"
 
 allprojects {
+    // The text-recognition plugin's own build script only lists jcenter() (read-only); give it Maven Central too.
+    buildscript {
+        repositories {
+            google()
+            mavenCentral()
+        }
+    }
     repositories {
         google()
         mavenCentral()

@@ -74,6 +74,15 @@ textarea{height:72px;font-family:var(--f-num);font-size:12px;margin-bottom:8px;r
 .confirm{margin-top:10px;font-size:14px}
 .confirm .btn{margin:8px 4px 0}
 .empty-state{color:var(--muted);text-align:center;padding:28px 8px}
+label.btn{display:inline-block}
+.rv{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+.rv .rvt{font-weight:600;font-size:16px;margin-bottom:8px}
+.rv .rvrow{display:flex;align-items:center;gap:10px;padding:4px 0}
+.rv .rvrow input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ok)}
+.rv .rvrow input[type=text]{padding:7px 9px;font-size:15px}
+.rv .rvrow.off input[type=text]{opacity:.45;text-decoration:line-through}
+.rv .rvsec{font-size:12px;color:var(--muted);margin:8px 0 2px 32px;text-transform:uppercase;letter-spacing:.05em}
+.rv .rvbtns{display:flex;gap:8px;margin-top:10px}
 /* Tabs + schedule */
 .tabs{max-width:640px;margin:0 auto;display:flex;gap:4px;padding:0 16px}
 .tabs button{appearance:none;flex:1;border:0;background:none;font-family:var(--f-display);font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 0 8px;border-bottom:3px solid transparent;cursor:pointer}
@@ -156,6 +165,15 @@ body.hide .step.done{display:none}
     <div class="msg" id="urlMsg"></div>
   </div>
 
+  <div class="card panel" id="photoPanel">
+    <h3>Add from a photo</h3>
+    <p id="photoHelp">Pick a screenshot or photo of an ingredient list, check the items, then add them. You can also share an image to Shopping List from your gallery.</p>
+    <label class="btn" for="photoInput" id="photoBtn">Choose image</label>
+    <input type="file" id="photoInput" accept="image/*" multiple hidden>
+    <div class="msg" id="photoMsg"></div>
+    <div id="review"></div>
+  </div>
+
   <div class="card panel">
     <h3>Import from Claude</h3>
     <p>Paste the code Claude gives you. It starts with SHOPLIST:</p>
@@ -171,6 +189,7 @@ body.hide .step.done{display:none}
     </div>
   </div>
 </main>
+<script src="ocr-parse.js"></script>
 <script>
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const LS="shoplist-v1";
@@ -460,6 +479,78 @@ $("codeBtn").onclick=()=>{
   }catch(e){msg.className="msg err";msg.textContent="That code didn't work. Make sure you copied all of it."}
 };
 
+
+
+/* ---------- Add from a photo (on-device text recognition) ---------- */
+let pending=[];
+async function imageToBase64(src){
+  const url=typeof src==="string"?src:URL.createObjectURL(src);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("decode"));i.src=url});
+    const s=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL("image/jpeg",0.9).split(",")[1];
+  }finally{if(typeof src!=="string")URL.revokeObjectURL(url)}
+}
+async function readImage(b64){
+  const res=await window.Capacitor.nativePromise("CapacitorPluginMlKitTextRecognition","detectText",{base64Image:b64,rotation:0});
+  return OcrParse.parse(OcrParse.linesFromMlKit(res));
+}
+async function handleImages(srcs){
+  const msg=$("photoMsg");msg.className="msg";
+  if(!NATIVE){msg.className="msg err";msg.textContent="Reading images works in the Android app.";return}
+  let found=0,failed=0,empty=0;
+  for(let k=0;k<srcs.length;k++){
+    msg.textContent="Reading image "+(k+1)+" of "+srcs.length+"…";
+    try{
+      const r=await readImage(await imageToBase64(srcs[k]));
+      if(!r.items.length){empty++;continue}
+      pending.push({id:nid(),title:r.title,items:r.items.map(i=>({name:i.name,note:i.note,on:true}))});found++;
+    }catch(e){failed++}
+  }
+  renderReview();
+  const parts=[];
+  if(found)parts.push("Check the items below, then tap Add.");
+  if(empty)parts.push(empty+" image"+(empty>1?"s":"")+" had no ingredient lines I could find.");
+  if(failed)parts.push("Couldn't read "+failed+" image"+(failed>1?"s":"")+". The first time, your phone downloads Google's text reader, which needs internet. Try again in a minute.");
+  msg.className="msg"+(found?"":" err");msg.textContent=parts.join(" ");
+  if(found)$("review").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderReview(){
+  const box=$("review");box.innerHTML="";
+  for(const p of pending){
+    const card=document.createElement("div");card.className="rv";
+    const t=document.createElement("input");t.type="text";t.value=p.title;t.setAttribute("aria-label","Recipe name");t.className="rvt";
+    t.oninput=()=>{p.title=t.value};card.appendChild(t);
+    let sec=null;
+    p.items.forEach(it=>{
+      if(it.note&&it.note!==sec){sec=it.note;const h=document.createElement("div");h.className="rvsec";h.textContent=sec;card.appendChild(h)}
+      const row=document.createElement("div");row.className="rvrow"+(it.on?"":" off");
+      const cb=document.createElement("input");cb.type="checkbox";cb.checked=it.on;cb.setAttribute("aria-label","Include");
+      const tx=document.createElement("input");tx.type="text";tx.value=it.name;
+      cb.onchange=()=>{it.on=cb.checked;row.classList.toggle("off",!it.on);upd()};
+      tx.oninput=()=>{it.name=tx.value};
+      row.append(cb,tx);card.appendChild(row);
+    });
+    const btns=document.createElement("div");btns.className="rvbtns";
+    const add=document.createElement("button");add.className="btn";
+    const upd=()=>{const n=p.items.filter(i=>i.on&&i.name.trim()).length;add.textContent="Add "+n+" item"+(n===1?"":"s");add.disabled=!n};
+    add.onclick=()=>{
+      const items=p.items.filter(i=>i.on&&i.name.trim()).map(i=>[i.name.trim(),i.note||""]);
+      state.groups.push(mkGroup((p.title||"Recipe from photo").trim(),items));
+      pending=pending.filter(x=>x!==p);save();render();renderReview();
+      const m=$("photoMsg");m.className="msg";m.textContent="Added "+items.length+" items from “"+(p.title||"Recipe from photo").trim()+"”.";
+    };
+    const no=document.createElement("button");no.className="btn ghost";no.textContent="Discard";
+    no.onclick=()=>{pending=pending.filter(x=>x!==p);renderReview()};
+    btns.append(add,no);card.appendChild(btns);upd();
+    box.appendChild(card);
+  }
+}
+$("photoInput").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)handleImages(f)};
+window.onSharedImage=b64=>{state.tab="list";save();render();$("photoPanel").scrollIntoView({behavior:"smooth"});handleImages(["data:image/jpeg;base64,"+b64])};
+if(!NATIVE)$("photoHelp").textContent="Reading images works in the Android app.";
 
 /* ---------- Thanksgiving schedule (one oven) ---------- */
 const WED="2026-11-25", THU="2026-11-26";
