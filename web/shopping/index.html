@@ -264,8 +264,9 @@ ADDED.push(
 );
 /* Christmas 2026: Schweinshaxe, Kartoffelknödel, Apfelrotkohl for 6. Replaces the Thanksgiving list. */
 const XMAS=[
-  ["Butcher — order ahead",[
-    ["3 large fresh, skin-on hind pork knuckles (8–9 lb total)","Schweinshaxe. Must be FRESH (raw), not smoked or cured ham hocks. Order now for Christmas week"]]],
+  ["Meat",[
+    ["3 large fresh, skin-on hind pork knuckles (8–9 lb total)","Schweinshaxe. Must be FRESH (raw), not smoked or cured ham hocks. Order ahead from a butcher"],
+    ["Bacon, 12 oz","Corn pudding"]]],
   ["Produce",[
     ["Red cabbage, 1 large head (2–2½ lb)","Rotkohl"],
     ["Granny Smith apples, 2","Rotkohl"],
@@ -273,15 +274,24 @@ const XMAS=[
     ["Carrots, 3","Haxe roasting base"],
     ["Celery, 1 bunch","Need 3 stalks for the Haxe"],
     ["Garlic, 1 large head","Need 10–12 cloves for the Haxe"],
-    ["Russet potatoes, 3 lb","Knödel"]]],
+    ["Russet potatoes, 3 lb","Knödel"],
+    ["Jalapeños, 3","Corn pudding: 2 for the batter, 1 for topping"],
+    ["Fresh chives, 1 bunch","Corn pudding"]]],
   ["Beer, wine & juice",[
     ["Hofbräu Dunkel, 1 liter","Haxe. Two 500 ml bottles, or about three 12-oz. Any Munich-style dark lager works"],
     ["Dry red wine","½ cup for the Rotkohl"],
     ["Apple juice","½ cup for the Rotkohl"]]],
   ["Dairy & eggs",[
-    ["Unsalted butter","3 tbsp for the Rotkohl"],
-    ["Eggs, 2","Knödel uses just the yolks"]]],
+    ["Unsalted butter, 1 lb box","Need 1 stick + 3 tbsp: 1 stick corn pudding, 3 tbsp Rotkohl"],
+    ["Eggs, 4","2 for the corn pudding + 2 for the Knödel (yolks only)"],
+    ["Full-fat sour cream, 8 oz","1 cup for the corn pudding"],
+    ["Pepper jack cheese, 6 oz","1½ cups shredded for the corn pudding"]]],
   ["Pantry & spices — check what you have",[
+    ["Jiffy Corn Muffin Mix, 1 box (8.5 oz)","Corn pudding"],
+    ["Whole kernel corn, 1 can (15 oz)","Corn pudding"],
+    ["Cream-style sweet corn, 1 can (15 oz)","Corn pudding"],
+    ["Mild diced green chiles, 1 can (4 oz)","Corn pudding"],
+    ["Hot honey","1 tbsp for the corn pudding, plus extra for serving"],
     ["Beef or pork stock, 4 cups (32-oz carton)","Haxe gravy"],
     ["Potato starch, 1 cup","Knödel. Not cornstarch"],
     ["Coarse kosher salt","3 tbsp for the Haxe + 1½ tsp Knödel + to taste. Use about half the volume if your salt is fine-grained"],
@@ -295,9 +305,11 @@ const XMAS=[
     ["Apple cider vinegar","3 tbsp for the Rotkohl"]]],
   ["Still missing",[
     ["Rest of the Schweinshaxe list","The screenshot cut off after the stock. Send the rest to Claude"]]],
-];
+]
 const OLD_TITLES=new Set([...START,...ADDED].map(g=>g[0]).concat(["Calabaza en tacha (Hubbard)"]));
-const LIST_VERSION=4;
+/* v4 Christmas group titles, replaced in v5 (corn pudding added). */
+const V4_TITLES=new Set(["Butcher — order ahead","Produce","Beer, wine & juice","Dairy & eggs","Pantry & spices — check what you have","Still missing"]);
+const LIST_VERSION=5;
 
 let uid=Date.now();
 const nid=()=>(uid++).toString(36);
@@ -307,7 +319,14 @@ try{state=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){state=null}
 if(!state||!Array.isArray(state.groups)) state={hide:false,v:LIST_VERSION,groups:XMAS.map(([t,i,u])=>mkGroup(t,i,u))};
 if((state.v||1)<LIST_VERSION){
   /* Swap out the Thanksgiving groups; keep anything the user added or imported themselves. */
-  state.groups=[...XMAS.map(([t,i,u])=>mkGroup(t,i,u)),...state.groups.filter(g=>!OLD_TITLES.has(g.title))];
+  if((state.v||1)<4){
+    state.groups=[...XMAS.map(([t,i,u])=>mkGroup(t,i,u)),...state.groups.filter(g=>!OLD_TITLES.has(g.title))];
+  }else{
+    /* v4 -> v5: rebuild the Christmas groups, keeping checkmarks on items that didn't change. */
+    const done=new Set();state.groups.filter(g=>V4_TITLES.has(g.title)).forEach(g=>g.items.forEach(i=>{if(i.done)done.add(i.name)}));
+    const fresh=XMAS.map(([t,i,u])=>mkGroup(t,i,u));fresh.forEach(g=>g.items.forEach(i=>{if(done.has(i.name))i.done=true}));
+    state.groups=[...fresh,...state.groups.filter(g=>!V4_TITLES.has(g.title))];
+  }
   state.v=LIST_VERSION;
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
